@@ -67,9 +67,48 @@ title = "Welcome to Fund Health Check!" if page == "Dashboard" else page
 st.markdown(f'<h1 class="title">{title}</h1><p class="tag">Analyse. Understand. Grow.</p>', unsafe_allow_html=True)
 
 if page == "About":
-    st.write("Fund Health Check helps you understand the risk and behaviour of your mutual funds "
-             "using their past daily prices. It is for learning only and is not investment advice.")
-    st.write("Created by **Ilma Tahir**")
+    def box(head, text, colour):
+        with st.container(border=True):
+            st.markdown(f'<h3 style="color:{colour} !important;font-size:1.2rem">{head}</h3>', unsafe_allow_html=True)
+            st.markdown(text)
+
+    box("🎯 How this app helps you", """
+- **See your mix in one place:** how your funds have behaved together.
+- **Understand risk in rupees:** how far your money fell in bad periods.
+- **Find near-copies:** funds that rise and fall together.
+- **Explore possibilities:** poor, middle and good cases for your goal.
+- **Ask in simple words:** an AI helper explains your results.
+""", "#08796F")
+    box("💡 Why use it", """
+- No login, bank details or passwords.
+- Built on real past fund prices, not invented figures.
+- Plain language for people without a finance background.
+- Open about how numbers are worked out and where they can be wrong.
+""", "#1D4ED8")
+    box("⚠️ What you should NOT rely on it for", """
+- **Buying, selling or switching** a fund. It is not investment advice.
+- **Predicting prices or returns.** The past does not promise the future.
+- **Tax, exit load or legal questions.** These are not calculated.
+- **The health score as a rating.** It is our own untested rule.
+- **AI answers without checking.** The AI can make mistakes.
+
+Before a money decision, check official fund documents and speak to a SEBI-registered investment adviser.
+""", "#B91C1C")
+    box("🛠️ How it was made", """
+- Built with **Python** and **Streamlit**.
+- Fund prices from **MFapi.in**, a free community service.
+- Finance methods for risk and simulations; **machine learning** for grouping funds, unusual days and risk forecasts.
+- AI answers from a model running on **Groq**.
+""", "#6D28D9")
+    box("🔒 Your information", """
+The app does not ask who you are and its code does not store your portfolio. If you use Ask AI, your question,
+fund names and results are sent to Groq. A portfolio file you save stays on your device until you upload it again.
+""", "#D97706")
+    box("👩‍💻 Who, when and why", """
+**Created by Ilma Tahir**, a second-year BSc Honours Computer Science student, in **December 2026**.
+
+**Why:** to make mutual fund risk easier to understand, using computer science on real data.
+""", "#08796F")
     st.stop()
 if page == "Settings":
     periods = ["6 months", "1 year", "3 years", "5 years"]
@@ -146,6 +185,17 @@ def forecast_risk(X, y, f):
 
 # ---------- Step 1: your funds ----------
 basket = st.session_state.setdefault("funds", {})  # name -> (code, amount)
+
+if not basket and page == "Dashboard":
+    st.markdown('<div class="hero"><div><h2>How healthy are your mutual funds?</h2>'
+                'Get a health score, risk check and simple explanations.<br><b>Tap “Try a sample portfolio” below '
+                'to see the full dashboard.</b></div></div>', unsafe_allow_html=True)
+    for col, (head, body, colour) in zip(st.columns(3), [
+            ("🛡️ Check risk", "See how far your money could fall.", "#08796F"),
+            ("🔍 Spot near-copies", "Find funds that move alike.", "#6D28D9"),
+            ("🔮 Explore futures", "See poor, middle and good cases.", "#D97706")]):
+        col.markdown(f'<div class="card" style="border-top:4px solid {colour};min-height:90px">'
+                     f'<div class="v" style="color:{colour}">{head}</div>{body}</div>', unsafe_allow_html=True)
 
 with st.expander("Add or change your funds", expanded=not basket):
     query = st.text_input("Search a fund", placeholder="Example: Parag Parikh Flexi Cap")
@@ -450,15 +500,20 @@ def show_ai():
     with st.form("ask_form"):
         question = st.text_input("Ask in your own words, then press Enter",
                                  placeholder="Explain my risk simply", max_chars=300)
-        sent = st.form_submit_button("Ask", type="primary", disabled=asked >= 5)
+        sent = st.form_submit_button("Ask", type="primary")
     if not key:
         st.info("The AI helper is not switched on yet. All other features work.")
-    elif sent and question:
+    elif sent and not question.strip():
+        st.warning("Please type a question first.")
+    elif sent and asked >= 10:
+        st.warning("You have asked 10 questions in this visit. Refresh the page to continue.")
+    elif sent:
         facts = (f"Total {rupees(total)}. Past yearly growth {yearly:.1%}. Worst fall {fall.min():.1%}. "
                  f"Yearly volatility {daily.std() * np.sqrt(252):.1%}. "
                  f"Funds: {', '.join(amounts.index)}. Similar groups: {list(groups.values())}.")
         rules = ("Explain in very simple words, under 150 words, using only these facts for numbers. "
                  "Never predict prices or advise buying or selling. Facts: " + facts)
+        st.session_state.pop("answer", None)
         try:
             r = requests.post("https://api.groq.com/openai/v1/chat/completions", timeout=60,
                               headers={"Authorization": f"Bearer {key}"},
@@ -474,6 +529,11 @@ def show_ai():
                 st.session_state["asked"] = asked + 1
         except requests.RequestException:
             st.warning("The AI service is not responding. All other features still work.")
+    if "answer" in st.session_state:
+        st.markdown(f"**You asked:** {st.session_state['answer'][0]}")
+        st.success(st.session_state["answer"][1])
+        st.caption("AI can make mistakes, and this answer is for the funds listed when you asked.")
+
 
 # ---------- Pages ----------
 def health_score():
@@ -572,13 +632,7 @@ with st.expander("How are these numbers worked out?"):
 - **Near-copies:** funds whose weekly ups and downs match closely.
 """)
 
-    if "answer" in st.session_state:
-        st.markdown(f"**You asked:** {st.session_state['answer'][0]}")
-        st.success(st.session_state["answer"][1])
-        st.caption("AI can make mistakes, and this answer is for the funds listed when you asked.")
-
 st.divider()
 st.caption("For learning only, not investment advice. Figures ignore taxes and exit loads. "
            "Data: MFapi.in, a free community service.")
 
-st.markdown('<div class="credit">Created by <b>Ilma Tahir</b></div>', unsafe_allow_html=True)
