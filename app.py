@@ -17,19 +17,43 @@ API = "https://api.mfapi.in/mf"
 TEAL, DEEP, RED, AMBER = "#0F8B8D", "#123C4A", "#D1495B", "#E09F3E"
 
 st.set_page_config(page_title="Fund Health Check", page_icon="🩺", layout="wide")
-st.markdown(f"""<style>
-.block-container {{max-width: 1050px; padding-top: 3.5rem;}}
-.hero {{background:{DEEP}; color:white; padding:28px 32px; border-radius:18px; margin-bottom:18px;}}
-.hero h1 {{color:white; margin:0; padding:0; font-size:2.2rem;}}
-.hero p {{margin:8px 0 0; font-size:1.05rem;}}
-[data-testid="stMetric"] {{border:1px solid rgba(128,128,128,.25); border-top:4px solid {TEAL};
-  border-radius:12px; padding:14px 16px;}}
-@media (max-width: 640px) {{.hero {{padding:18px;}} .hero h1 {{font-size:1.6rem;}}
-  .block-container {{padding-left:1rem; padding-right:1rem;}}}}
+st.markdown("""<style>
+.stApp {background-image: radial-gradient(circle at 0% 0%, rgba(15,139,141,.20), transparent 45%),
+  radial-gradient(circle at 100% 15%, rgba(123,97,255,.16), transparent 40%),
+  radial-gradient(circle at 50% 100%, rgba(224,159,62,.16), transparent 45%);}
+.block-container {max-width:1050px; padding-top:3.5rem;}
+.hero {background:linear-gradient(120deg,#123C4A,#0F8B8D 60%,#5B4BC4); color:#fff; padding:26px 30px;
+  border-radius:20px; margin-bottom:14px; box-shadow:0 12px 30px rgba(15,60,80,.25);
+  display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;}
+.hero h1 {color:#fff; margin:0; padding:0; font-size:2.3rem;}
+.hero p {margin:6px 0 14px; font-size:1.05rem;}
+.by {display:inline-block; background:#fff; color:#123C4A; border-radius:30px; padding:6px 16px; font-weight:600;}
+.by b {color:#5B4BC4; font-family:Georgia,serif; font-style:italic; font-size:1.1rem;}
+.cards {display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+.cards div {flex:1 1 200px; border-radius:14px; padding:12px 16px; border-left:6px solid;}
+[data-testid="stMetric"] {border:1px solid rgba(128,128,128,.25); border-top:5px solid #0F8B8D;
+  border-radius:14px; padding:14px 16px; background:rgba(15,139,141,.08);}
+[data-testid="stColumn"]:nth-of-type(2) [data-testid="stMetric"] {border-top-color:#5B4BC4; background:rgba(91,75,196,.09);}
+[data-testid="stColumn"]:nth-of-type(3) [data-testid="stMetric"] {border-top-color:#D1495B; background:rgba(209,73,91,.09);}
+[data-testid="stColumn"]:nth-of-type(4) [data-testid="stMetric"] {border-top-color:#E09F3E; background:rgba(224,159,62,.11);}
+h3 {color:#0F8B8D !important;}
+button[data-baseweb="tab"], button[role="tab"] {background:rgba(15,139,141,.10); border-radius:10px 10px 0 0; padding:6px 14px;}
+@media (max-width:640px) {.hero {padding:18px;} .hero h1 {font-size:1.6rem;} .art {display:none;}
+  .block-container {padding-left:1rem; padding-right:1rem;}}
 </style>
-<div class="hero"><h1>Fund Health Check</h1>
-<p>Know what you own, how far it can fall, and where it could go.</p></div>""",
-            unsafe_allow_html=True)
+<div class="hero"><div><h1>🩺 Fund Health Check</h1>
+<p>Know what you own, how far it can fall, and where it could go.</p>
+<span class="by">👩‍💻 Created by <b>Ilma Tahir</b></span></div>
+<svg class="art" width="200" height="110" viewBox="0 0 200 110" aria-hidden="true">
+<g fill="#ffffff" opacity=".28"><rect x="10" y="70" width="24" height="35" rx="4"/><rect x="48" y="55" width="24" height="50" rx="4"/>
+<rect x="86" y="62" width="24" height="43" rx="4"/><rect x="124" y="38" width="24" height="67" rx="4"/><rect x="162" y="20" width="24" height="85" rx="4"/></g>
+<polyline points="22,62 60,44 98,50 136,24 174,8" fill="none" stroke="#FFD166" stroke-width="5" stroke-linecap="round"/>
+<circle cx="174" cy="8" r="7" fill="#FFD166"/></svg></div>
+<div class="cards">
+<div style="border-color:#0F8B8D;background:rgba(15,139,141,.12)">🛡️ <b style="color:#0F8B8D">Check your risk</b><br>See how far your money could fall.</div>
+<div style="border-color:#5B4BC4;background:rgba(91,75,196,.12)">🔍 <b style="color:#7B61FF">Spot near-copies</b><br>Find funds that move alike.</div>
+<div style="border-color:#E09F3E;background:rgba(224,159,62,.14)">🔮 <b style="color:#C9821F">Explore futures</b><br>Poor, middle and good cases.</div>
+</div>""", unsafe_allow_html=True)
 
 
 # ---------- Data ----------
@@ -398,10 +422,13 @@ with t8:
     st.caption("Your question, fund names and these results are sent to Groq, an online AI service. "
                "Do not type personal details.")
     asked = st.session_state.get("asked", 0)
-    question = st.text_input("Ask in your own words", placeholder="Explain my risk simply", max_chars=300)
+    with st.form("ask_form"):
+        question = st.text_input("Ask in your own words, then press Enter",
+                                 placeholder="Explain my risk simply", max_chars=300)
+        sent = st.form_submit_button("Ask", type="primary", disabled=asked >= 5)
     if not key:
         st.info("The AI helper is not switched on yet. All other features work.")
-    elif st.button("Ask", type="primary", disabled=asked >= 5) and question:
+    elif sent and question:
         facts = (f"Total {rupees(total)}. Past yearly growth {yearly:.1%}. Worst fall {fall.min():.1%}. "
                  f"Yearly volatility {daily.std() * np.sqrt(252):.1%}. "
                  f"Funds: {', '.join(amounts.index)}. Similar groups: {list(groups.values())}.")
@@ -418,9 +445,8 @@ with t8:
                 st.warning("The free AI limit is used up for now. Please try later.")
             else:
                 r.raise_for_status()
-                st.write(r.json()["choices"][0]["message"]["content"])
+                st.session_state["answer"] = (question, r.json()["choices"][0]["message"]["content"])
                 st.session_state["asked"] = asked + 1
-                st.caption("AI can make mistakes. Check numbers against the cards above.")
         except requests.RequestException:
             st.warning("The AI service is not responding. All other features still work.")
 
@@ -431,6 +457,11 @@ with st.expander("How are these numbers worked out?"):
 - **Risk weather:** a machine learning model, used only if it beats a simple rule in past tests.
 - **Near-copies:** funds whose weekly ups and downs match closely.
 """)
+
+    if "answer" in st.session_state:
+        st.markdown(f"**You asked:** {st.session_state['answer'][0]}")
+        st.success(st.session_state["answer"][1])
+        st.caption("AI can make mistakes, and this answer is for the funds listed when you asked.")
 
 st.divider()
 st.caption("For learning only, not investment advice. Figures ignore taxes and exit loads. "
