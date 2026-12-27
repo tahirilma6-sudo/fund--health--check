@@ -1,4 +1,5 @@
 """Fund Health Check. Run with:  python -m streamlit run app.py"""
+import base64
 import json
 import re
 
@@ -18,42 +19,64 @@ TEAL, DEEP, RED, AMBER = "#0F8B8D", "#123C4A", "#D1495B", "#E09F3E"
 
 st.set_page_config(page_title="Fund Health Check", page_icon="🩺", layout="wide")
 st.markdown("""<style>
-.stApp {background-image: radial-gradient(circle at 0% 0%, rgba(15,139,141,.20), transparent 45%),
-  radial-gradient(circle at 100% 15%, rgba(123,97,255,.16), transparent 40%),
-  radial-gradient(circle at 50% 100%, rgba(224,159,62,.16), transparent 45%);}
-.block-container {max-width:1050px; padding-top:3.5rem;}
-.hero {background:linear-gradient(120deg,#123C4A,#0F8B8D 60%,#5B4BC4); color:#fff; padding:26px 30px;
-  border-radius:20px; margin-bottom:14px; box-shadow:0 12px 30px rgba(15,60,80,.25);
-  display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;}
-.hero h1 {color:#fff; margin:0; padding:0; font-size:2.3rem;}
-.hero p {margin:6px 0 14px; font-size:1.05rem;}
-.by {display:inline-block; background:#fff; color:#123C4A; border-radius:30px; padding:6px 16px; font-weight:600;}
-.by b {color:#5B4BC4; font-family:Georgia,serif; font-style:italic; font-size:1.1rem;}
-.cards {display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
-.cards div {flex:1 1 200px; border-radius:14px; padding:12px 16px; border-left:6px solid;}
-[data-testid="stMetric"] {border:1px solid rgba(128,128,128,.25); border-top:5px solid #0F8B8D;
-  border-radius:14px; padding:14px 16px; background:rgba(15,139,141,.08);}
-[data-testid="stColumn"]:nth-of-type(2) [data-testid="stMetric"] {border-top-color:#5B4BC4; background:rgba(91,75,196,.09);}
-[data-testid="stColumn"]:nth-of-type(3) [data-testid="stMetric"] {border-top-color:#D1495B; background:rgba(209,73,91,.09);}
-[data-testid="stColumn"]:nth-of-type(4) [data-testid="stMetric"] {border-top-color:#E09F3E; background:rgba(224,159,62,.11);}
-h3 {color:#0F8B8D !important;}
-button[data-baseweb="tab"], button[role="tab"] {background:rgba(15,139,141,.10); border-radius:10px 10px 0 0; padding:6px 14px;}
-@media (max-width:640px) {.hero {padding:18px;} .hero h1 {font-size:1.6rem;} .art {display:none;}
-  .block-container {padding-left:1rem; padding-right:1rem;}}
-</style>
-<div class="hero"><div><h1>🩺 Fund Health Check</h1>
-<p>Know what you own, how far it can fall, and where it could go.</p>
-<span class="by">👩‍💻 Created by <b>Ilma Tahir</b></span></div>
-<svg class="art" width="200" height="110" viewBox="0 0 200 110" aria-hidden="true">
-<g fill="#ffffff" opacity=".28"><rect x="10" y="70" width="24" height="35" rx="4"/><rect x="48" y="55" width="24" height="50" rx="4"/>
-<rect x="86" y="62" width="24" height="43" rx="4"/><rect x="124" y="38" width="24" height="67" rx="4"/><rect x="162" y="20" width="24" height="85" rx="4"/></g>
-<polyline points="22,62 60,44 98,50 136,24 174,8" fill="none" stroke="#FFD166" stroke-width="5" stroke-linecap="round"/>
-<circle cx="174" cy="8" r="7" fill="#FFD166"/></svg></div>
-<div class="cards">
-<div style="border-color:#0F8B8D;background:rgba(15,139,141,.12)">🛡️ <b style="color:#0F8B8D">Check your risk</b><br>See how far your money could fall.</div>
-<div style="border-color:#5B4BC4;background:rgba(91,75,196,.12)">🔍 <b style="color:#7B61FF">Spot near-copies</b><br>Find funds that move alike.</div>
-<div style="border-color:#E09F3E;background:rgba(224,159,62,.14)">🔮 <b style="color:#C9821F">Explore futures</b><br>Poor, middle and good cases.</div>
-</div>""", unsafe_allow_html=True)
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+html, body, .stApp, button, input {font-family:Inter,'Segoe UI',sans-serif;}
+.block-container {max-width:1100px; padding-top:3.5rem;}
+h1.title {color:#10243A; font-size:2rem; margin:0; padding:0;}
+.tag {color:#243B53; margin:2px 0 14px;}
+.hero {background:linear-gradient(120deg,#10243A 45%,#08796F); color:#fff; border-radius:18px; padding:22px 28px;
+  display:flex; gap:28px; align-items:center; flex-wrap:wrap; margin-bottom:12px;}
+.hero h2 {color:#fff; font-size:1.4rem; padding:0; margin:0 0 6px;}
+.hero small {opacity:.85;}
+.card {background:#fff; border:1px solid #E2EAF0; border-radius:14px; padding:14px 16px; min-height:140px; margin-bottom:8px;}
+.card .v {font-size:1.45rem; font-weight:700;}
+.card small {color:#243B53;}
+.credit {text-align:center; color:#243B53; margin-top:18px;}
+[data-testid="stMetric"] {background:#fff; border:1px solid #E2EAF0; border-radius:14px; padding:14px 16px;}
+</style>""", unsafe_allow_html=True)
+
+
+def svg_img(svg, width):
+    return f'<img width="{width}" alt="" src="data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}">'
+
+
+LOGO = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#28B6A8" stroke-width="3">'
+        '<path d="M24 3l18 6v14c0 11-8 18-18 22C14 41 6 34 6 23V9z"/><path d="M16 32v-7M24 32V20M32 32V15"/></svg>')
+
+PAGES = {"Dashboard": ":material/home:", "Reports": ":material/bar_chart:", "Insights": ":material/lightbulb:",
+         "Settings": ":material/settings:", "About": ":material/info:"}
+st.session_state.setdefault("page", "Dashboard")
+prefs = st.session_state.setdefault("prefs", {"horizon": 5, "period": "1 year"})
+
+
+def go_to(name):
+    st.session_state["page"] = name
+
+
+with st.sidebar:
+    st.markdown(f"<div style='text-align:center'>{svg_img(LOGO, 64)}"
+                "<div style='font-size:26px;font-weight:600'>Fund Health Check</div></div>", unsafe_allow_html=True)
+    for name, icon in PAGES.items():
+        st.button(name, icon=icon, on_click=go_to, args=(name,), width="stretch",
+                  type="primary" if st.session_state["page"] == name else "secondary")
+    st.markdown("<div style='text-align:center;margin-top:60px;font-size:13px'>Created by<br>"
+                "<b style='color:#28B6A8'>Ilma Tahir</b></div>", unsafe_allow_html=True)
+page = st.session_state["page"]
+
+title = "Welcome to Fund Health Check!" if page == "Dashboard" else page
+st.markdown(f'<h1 class="title">{title}</h1><p class="tag">Analyse. Understand. Grow.</p>', unsafe_allow_html=True)
+
+if page == "About":
+    st.write("Fund Health Check helps you understand the risk and behaviour of your mutual funds "
+             "using their past daily prices. It is for learning only and is not investment advice.")
+    st.write("Created by **Ilma Tahir**")
+    st.stop()
+if page == "Settings":
+    periods = ["6 months", "1 year", "3 years", "5 years"]
+    prefs["horizon"] = st.slider("In how many years will you need this money?", 1, 30, prefs["horizon"])
+    prefs["period"] = st.selectbox("Default chart period", periods, index=periods.index(prefs["period"]))
+    st.caption("Settings last until you close or refresh the app.")
+    st.stop()
 
 
 # ---------- Data ----------
@@ -153,6 +176,7 @@ if not basket:
         except requests.RequestException:
             st.error("The free data service is not responding. Try again in a minute.")
         if basket:
+            st.session_state["sample"] = True
             st.rerun()
     saved = st.file_uploader("Or open a portfolio you saved earlier", type="json")
     if saved:
@@ -167,15 +191,19 @@ if not basket:
         st.error("That file could not be read.")
     st.stop()
 
-for n, (_, a) in list(basket.items()):
-    c1, c2 = st.columns([6, 1])
-    c1.write(f"**{rupees(a)}** in {n}")
-    if c2.button("Remove", key=n):
-        del basket[n]
-        st.rerun()
+with st.expander(f"Your funds ({len(basket)}): view, remove or save"):
+    for n, (_, a) in list(basket.items()):
+        c1, c2 = st.columns([6, 1])
+        c1.write(f"**{rupees(a)}** in {n}")
+        if c2.button("Remove", key=n):
+            del basket[n]
+            st.rerun()
 
-st.download_button("Save my portfolio for next time",
-                   json.dumps([[n, c, a] for n, (c, a) in basket.items()]), "my_portfolio.json")
+    st.download_button("Save my portfolio for next time",
+                       json.dumps([[n, c, a] for n, (c, a) in basket.items()]), "my_portfolio.json")
+
+if st.session_state.get("sample"):
+    st.warning("Sample portfolio: the amounts are made up for demonstration. Prices are from MFapi.in.")
 
 # ---------- Shared calculations ----------
 try:
@@ -214,17 +242,14 @@ st.caption(f"Based on {value.index[0]:%d %b %Y} to {value.index[-1]:%d %b %Y}, "
 if (pd.Timestamp.today() - value.index[-1]).days > 10:
     st.warning("At least one fund has not updated recently. It may be closed or merged.")
 
-m1, m2, m3, m4 = st.columns(4)
-m1.metric("Total value today", rupees(total))
-m2.metric("Past growth per year", f"{yearly:.1%}")
-m3.metric("Worst past fall", f"{fall.min():.1%}", help="Biggest drop from a high point")
-m4.metric("Different behaviours", f"{len(groups)} of {len(basket)}")
-
-t1, t2, t3, t4, t5, t6, t7, t8 = st.tabs(["Health summary", "Near-copies", "Possible futures", "Plan cost",
-    "Risk scorecard", "ML risk forecast", "Lower-risk mix", "Ask AI"])
 
 # ---------- Summary ----------
-with t1:
+def show_summary():
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Total value today", rupees(total))
+    m2.metric("Past growth per year", f"{yearly:.1%}")
+    m3.metric("Worst past fall", f"{fall.min():.1%}", help="Biggest drop from a high point")
+    m4.metric("Different behaviours", f"{len(groups)} of {len(basket)}")
     notes = [f"In the worst past fall, {rupees(total)} would have dropped by about "
              f"{rupees(total * -fall.min())}."]
     biggest = amounts.idxmax()
@@ -244,7 +269,7 @@ with t1:
     st.download_button("Download my summary", report, "fund_summary.txt")
 
 # ---------- Near-copies ----------
-with t2:
+def show_copies():
     if len(basket) < 2:
         st.info("Add one more fund to compare.")
     else:
@@ -257,7 +282,7 @@ with t2:
                  "are grouped. This does not prove they hold the same shares.")
 
 # ---------- Future simulation ----------
-with t3:
+def show_futures():
     monthly = value.resample("ME").last().pct_change().dropna().to_numpy()
     if len(monthly) < 36:
         st.info("At least 3 years of shared history is needed for this.")
@@ -314,7 +339,7 @@ with t3:
                        "It tests one-year ranges without your lower-return setting.")
 
 # ---------- Plan cost ----------
-with t4:
+def show_cost():
     regular = [n for n in basket if "direct" not in n.lower()]
     if not regular:
         st.success("All your funds show as Direct plans.")
@@ -338,7 +363,7 @@ daily = value.pct_change().dropna()
 
 
 # ---------- Quantitative finance ----------
-with t5:
+def show_risk():
     safe = st.number_input("Assumed safe yearly return, such as a deposit (%)", 0.0, 12.0, 6.5) / 100
     vol = daily.std() * np.sqrt(252)
     downside = np.sqrt((np.minimum(daily - safe / 252, 0) ** 2).mean() * 252)
@@ -369,7 +394,7 @@ with t5:
         st.info("Market comparison is unavailable right now.")
 
 # ---------- Machine learning ----------
-with t6:
+def show_forecast():
     f = pd.DataFrame({f"vol{w}": daily.rolling(w).std() for w in (5, 21, 63, 126)})
     f["ret21"] = daily.rolling(21).sum()
     f["fall"] = fall
@@ -393,7 +418,7 @@ with t6:
              "looked unusual compared with this history.")
 
 # ---------- Optimisation ----------
-with t7:
+def show_mix():
     if len(basket) < 2:
         st.info("Add at least 2 funds.")
     else:
@@ -414,7 +439,7 @@ with t7:
                        "Lower risk can also mean lower returns.")
 
 # ---------- AI assistant (online, so visitors install nothing) ----------
-with t8:
+def show_ai():
     try:
         key = st.secrets["GROQ_API_KEY"]
     except (KeyError, FileNotFoundError):
@@ -450,8 +475,97 @@ with t8:
         except requests.RequestException:
             st.warning("The AI service is not responding. All other features still work.")
 
+# ---------- Pages ----------
+def health_score():
+    """Provisional score: our own simple, open rule. Not validated, not advice."""
+    share = amounts / total
+    effective = 1 / sum(share[g].sum() ** 2 for g in groups.values())
+    parts = {"Diversification": min(effective / 3, 1) * 100,
+             "Risk": float(np.clip((0.25 - daily.std() * np.sqrt(252)) / 0.20, 0, 1) * 100)}
+    one_year = value.pct_change(252).dropna()
+    parts["Consistency"] = float((one_year > 0).mean() * 100) if len(one_year) >= 250 else None
+    score = None if None in parts.values() else round(sum(parts.values()) / 3)
+    return score, parts
+
+
+def dashboard():
+    score, parts = health_score()
+    if score is None:
+        shown, head = "–", "Insufficient data"
+        text = "About 2 years of shared history is needed for a score."
+    else:
+        shown = score
+        head = ("✅ Looks steady on these checks" if score >= 70 else
+                "⚠️ Worth a review" if score >= 45 else "❗ Needs attention")
+        text = "Based on spread, past ups and downs, and how often one-year periods gained."
+    arc = (score or 0) * 2.51
+    gauge = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" font-family="sans-serif">'
+             '<path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="#5b7083" stroke-width="16"/>'
+             f'<path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="#28B6A8" stroke-width="16" stroke-dasharray="{arc} 999"/>'
+             f'<text x="100" y="92" fill="white" font-size="36" font-weight="bold" text-anchor="middle">{shown}</text>'
+             '<text x="100" y="114" fill="white" font-size="12" text-anchor="middle">out of 100</text></svg>')
+    st.markdown(f'<div class="hero">{svg_img(gauge, 230)}<div style="flex:1 1 240px"><h2>{head}</h2>{text}<br>'
+                '<small>Provisional score made for this app. Not a rating or advice.</small></div></div>',
+                unsafe_allow_html=True)
+    st.button("View Detailed Report →", type="primary", on_click=go_to, args=("Reports",))
+
+    def level(x, words):
+        return "Insufficient data" if x is None else words[0] if x >= 70 else words[1] if x >= 40 else words[2]
+
+    vol = daily.std() * np.sqrt(252)
+    cards = [("🧩 Diversification", level(parts["Diversification"], ["Good", "Fair", "Low"]),
+              f"{len(groups)} different behaviour(s)", "#08796F"),
+             ("🛡️ Risk level", level(parts["Risk"], ["Lower", "Moderate", "High"]),
+              f"Yearly ups and downs {vol:.1%}", "#D97706"),
+             ("📈 Consistency", level(parts["Consistency"], ["Strong", "Mixed", "Weak"]),
+              "Share of past 1-year periods with a gain" if parts["Consistency"] is None else
+              f"{parts['Consistency']:.0f}% of past 1-year periods gained", "#1D4ED8"),
+             ("📅 Time horizon", f"{prefs['horizon']} years", "Your choice in Settings", "#6D28D9")]
+    for col, (name, big, small, colour) in zip(st.columns(4), cards):
+        col.markdown(f'<div class="card" style="border-top:4px solid {colour}">{name}'
+                     f'<div class="v" style="color:{colour}">{big}</div><small>{small}</small></div>',
+                     unsafe_allow_html=True)
+
+    left, right = st.columns([2.2, 1])
+    with left.container(border=True):
+        st.subheader("Fund Trend")
+        months = {"6 months": 6, "1 year": 12, "3 years": 36, "5 years": 60}
+        pick = st.radio("Period", list(months), index=list(months).index(prefs["period"]), horizontal=True)
+        part = value[value.index >= value.index[-1] - pd.DateOffset(months=months[pick])]
+        line = part / value.iloc[-1] * total
+        fig = go.Figure(go.Scatter(x=line.index, y=line, line=dict(color="#08796F", width=2.5),
+                                   hovertemplate="%{x|%d %b %Y}<br>₹%{y:,.0f}<extra></extra>"))
+        fig.update_yaxes(title="Value (₹)")
+        style(fig, 280)
+        st.caption("Today's mix traced backwards, not your actual purchase history.")
+    with right.container(border=True):
+        st.subheader("★ Quick Tips")
+        if amounts.max() / total > 0.5:
+            st.write("More than half your money is in one fund. Check that you are comfortable with that.")
+        if any(len(g) > 1 for g in groups.values()):
+            st.write("Some funds move very much alike. See Insights.")
+        st.write(f"In the worst past fall, your mix dropped {-fall.min():.1%}. Ask yourself if you could wait that out.")
+
+
+if page == "Dashboard":
+    dashboard()
+elif page == "Reports":
+    names = ["Summary", "Possible futures", "Risk scorecard", "ML risk forecast", "Lower-risk mix", "Plan cost"]
+    for tab, show in zip(st.tabs(names), [show_summary, show_futures, show_risk, show_forecast, show_mix, show_cost]):
+        with tab:
+            show()
+else:
+    for tab, show in zip(st.tabs(["Near-copies", "Ask AI"]), [show_copies, show_ai]):
+        with tab:
+            show()
+
 with st.expander("How are these numbers worked out?"):
     st.markdown("""
+- **Health score (provisional):** the average of three marks out of 100.
+  Diversification: 3 or more equally sized, differently behaving groups scores 100.
+  Risk: yearly ups and downs of 5% or less scores 100, 25% or more scores 0.
+  Consistency: the percentage of past one-year periods that gained.
+  These cut-offs are our own choices and need expert testing.
 - **Growth and falls:** from each fund's daily price history, mixed in your proportions.
 - **Possible futures:** past six-month pieces reshuffled thousands of times.
 - **Risk weather:** a machine learning model, used only if it beats a simple rule in past tests.
@@ -466,3 +580,5 @@ with st.expander("How are these numbers worked out?"):
 st.divider()
 st.caption("For learning only, not investment advice. Figures ignore taxes and exit loads. "
            "Data: MFapi.in, a free community service.")
+
+st.markdown('<div class="credit">Created by <b>Ilma Tahir</b></div>', unsafe_allow_html=True)
